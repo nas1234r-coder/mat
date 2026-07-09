@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>تلوين حرف الباء - إصدار آمن ومستقر</title>
+    <style>
+        /* استيراد خط Noto Naskh Arabic */
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            min-height: 100vh; 
+            background-color: #f8f9fa;
+            font-family: 'Noto Naskh Arabic', sans-serif;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 50px; 
+        }
+
+        /* شريط الأدوات المجمد */
+        .toolbar-container {
+            position: -webkit-sticky; 
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background-color: rgba(248, 249, 250, 0.95);
+            padding: 10px 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between; 
+            align-items: center;
+            max-width: 1200px; 
+            margin: 0 auto;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .back-btn {
+            font-family: 'Noto Naskh Arabic', sans-serif;
+            background: #747d8c;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            box-shadow: 0 3px 8px rgba(116, 125, 140, 0.3);
+            transition: background 0.2s;
+        }
+        .back-btn:hover { background: #57606f; }
+
+        .question-text {
+            font-size: 38px;
+            font-weight: bold;
+            color: #8bc34a; 
+            -webkit-text-stroke: 1.5px #222; 
+            text-shadow: 2px 4px 6px rgba(0,0,0,0.15); 
+            line-height: 1;
+        }
+
+        .instruction-text {
+            font-size: 18px;
+            color: #555;
+            font-weight: normal;
+            -webkit-text-stroke: 0; 
+            text-shadow: none;
+            margin-right: 8px;
+        }
+
+        .colors-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .color-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .color-btn.active {
+            transform: scale(1.15);
+            border-color: #333;
+        }
+
+        .reset-btn {
+            font-family: 'Noto Naskh Arabic', sans-serif;
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            box-shadow: 0 3px 8px rgba(255, 71, 87, 0.3);
+            transition: background 0.2s;
+        }
+        .reset-btn:hover { background: #ff6b81; }
+
+        /* شبكة البطاقات */
+        .cards-grid {
+            flex-grow: 1; 
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); 
+            gap: 20px; 
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .card {
+            position: relative;
+            background-color: white;
+            border: 6px dashed;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden; 
+            box-shadow: 0 6px 15px rgba(0,0,0,0.06);
+            container-type: size; 
+            min-height: 40vh; 
+        }
+
+        .border-green { border-color: #aed581; }
+        .border-blue { border-color: #81d4fa; }
+        .border-orange { border-color: #ffb74d; }
+        .border-pink { border-color: #f48fb1; }
+
+        .card-down-arrow { display: none; }
+
+        /* ==============================================================
+           الأساس المتين: طبقات الكلمات المتطابقة بنسبة 100%
+        ============================================================== */
+        .word-overlay {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; /* تغطي كامل عرض البطاقة */
+            height: 100%; /* تغطي كامل طول البطاقة */
+            font-size: min(26cqw, 50cqh); 
+            font-weight: bold;
+            display: flex;
+            justify-content: flex-start; /* الكلمة لليمين في الكمبيوتر */
+            align-items: center; 
+            padding-right: 8%; /* مسافة من اليمين */
+            pointer-events: none; 
+            line-height: 1.3; 
+        }
+
+        .word-bounds {
+            display: inline-block;
+            padding: 10px; 
+        }
+
+        /* القناع السحري الذي يغطي البطاقة بالكامل ليخفي التلوين العشوائي */
+        .mask-layer {
+            z-index: 2; 
+            background-color: white; /* لون أبيض صلب يغطي الشاشة بأكملها */
+            mix-blend-mode: screen; 
+        }
+        .mask-solid { color: white; }
+        .mask-hollow { color: black; } 
+
+        .text-layer { z-index: 3; }
+        .solid-letter { color: black; }
+        .hollow-letter {
+            color: transparent; 
+            -webkit-text-stroke: 3px black; 
+        }
+
+        /* الصور */
+        .custom-icon {
+            position: absolute;
+            top: 50%; 
+            transform: translateY(-50%);
+            left: 5%; /* الصورة لليسار في الكمبيوتر */
+            object-fit: contain; 
+            z-index: 5; 
+            pointer-events: none;
+            border-radius: 12px;
+            filter: drop-shadow(0 6px 12px rgba(0,0,0,0.25)); 
+        }
+
+        .img-house { max-width: 45%; max-height: 90%; }
+        .img-cub { max-width: 40%; max-height: 90%; transform: translateY(-50%) scaleX(-1); left: 2%; }
+        .img-milk { max-width: 35%; max-height: 95%; }
+        .img-computer { max-width: 20%; max-height: 85%; }
+
+        /* لوحة الرسم: محمية الآن بالقناع الأبيض 100% */
+        .drawingCanvas {
+            position: absolute;
+            top: 0;
+            left: 0; 
+            width: 100%; 
+            height: 100%;
+            cursor: crosshair;
+            z-index: 1;
+        }
+
+        /* =========================================
+           إعدادات الموبايل المتجاوبة
+           ========================================= */
+        @media (max-width: 768px) {
+            .toolbar { justify-content: space-between; }
+            .question-text {
+                width: 100%; order: 1; text-align: center;
+                margin-bottom: 10px; line-height: 1.5;
+            }
+            .instruction-text { display: block; font-size: 16px; margin-right: 0; }
+            .colors-group { width: 100%; order: 2; margin-bottom: 10px; }
+            .back-btn { order: 3; padding: 8px 20px; font-size: 14px; }
+            .reset-btn { order: 4; padding: 8px 20px; font-size: 14px; }
+
+            .cards-grid { grid-template-columns: 1fr; gap: 20px; padding: 15px; }
+            .card { min-height: 380px; container-type: normal; padding-bottom: 40px; }
+            
+            .card-down-arrow {
+                display: flex; align-items: center; justify-content: center;
+                position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+                font-size: 26px; width: 45px; height: 45px;
+                background-color: rgba(255, 255, 255, 0.85); border-radius: 50%;
+                box-shadow: 0 2px 6px rgba(0,0,0,0.15); z-index: 10;
+                animation: bounce-arrow 1.5s infinite ease-in-out; pointer-events: none; 
+            }
+            .card:last-child .card-down-arrow { display: none; }
+
+            /* إعادة ترتيب الكلمة للموبايل لتكون في الأعلى */
+            .word-overlay {
+                justify-content: center;
+                align-items: flex-start;
+                padding-top: 5%;
+                padding-right: 0;
+                font-size: 25vw; 
+            }
+
+            /* إعادة ترتيب الصورة للموبايل لتكون في الأسفل */
+            .custom-icon { top: auto; bottom: 12%; transform: none; }
+            
+            .img-house { max-width: 40%; max-height: 35%; right: 10%; }
+            .img-cub { max-width: 45%; max-height: 40%; left: 5%; transform: scaleX(-1); }
+            .img-milk { max-width: 30%; max-height: 40%; right: 15%; }
+            .img-computer { max-width: 45%; max-height: 35%; left: 5%; }
+        }
+
+        @keyframes bounce-arrow {
+            0%, 100% { transform: translate(-50%, 0); }
+            50% { transform: translate(-50%, 8px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="toolbar-container">
+        <div class="toolbar">
+            <button class="back-btn" onclick="window.history.back()">رجوع ◀</button>
+
+            <div class="question-text">
+                أُلَوِّنُ:
+                <span class="instruction-text">بِالنَّقْرِ عَلَى اللَّوْنِ ثُمَّ التَّلْوِينِ</span>
+            </div>
+
+            <div class="colors-group">
+                <button class="color-btn active" style="background: #ff4757;" onclick="setColor(this, '#ff4757')"></button>
+                <button class="color-btn" style="background: #1e90ff;" onclick="setColor(this, '#1e90ff')"></button>
+                <button class="color-btn" style="background: #2ed573;" onclick="setColor(this, '#2ed573')"></button>
+                <button class="color-btn" style="background: #ffa502;" onclick="setColor(this, '#ffa502')"></button>
+                <button class="color-btn" style="background: #9c27b0;" onclick="setColor(this, '#9c27b0')"></button>
+            </div>
+
+            <button class="reset-btn" onclick="clearAllCanvases()">مسح 🔄</button>
+        </div>
+    </div>
+
+    <div class="cards-grid">
+
+        <div class="card border-green">
+            <canvas class="drawingCanvas"></canvas>
+            <img src="1.png" class="custom-icon img-house" alt="بيت">
+            
+            <div class="word-overlay mask-layer">
+                <div class="word-bounds">
+                    <span class="mask-hollow">بَـ&zwj;</span><span class="mask-solid">&zwj;يْتٌ</span>
+                </div>
+            </div>
+            <div class="word-overlay text-layer">
+                <div class="word-bounds target-bounds">
+                    <span class="hollow-letter">بَـ&zwj;</span><span class="solid-letter">&zwj;يْتٌ</span>
+                </div>
+            </div>
+            <div class="card-down-arrow">👇</div>
+        </div>
+
+        <div class="card border-blue">
+            <canvas class="drawingCanvas"></canvas>
+            <img src="2.png" class="custom-icon img-cub" alt="شبل">
+            
+            <div class="word-overlay mask-layer">
+                <div class="word-bounds">
+                    <span class="mask-solid">شِـ&zwj;</span><span class="mask-hollow">&zwj;بْـ&zwj;</span><span class="mask-solid">&zwj;لٌ</span>
+                </div>
+            </div>
+            <div class="word-overlay text-layer">
+                <div class="word-bounds target-bounds">
+                    <span class="solid-letter">شِـ&zwj;</span><span class="hollow-letter">&zwj;بْـ&zwj;</span><span class="solid-letter">&zwj;لٌ</span>
+                </div>
+            </div>
+            <div class="card-down-arrow">👇</div>
+        </div>
+
+        <div class="card border-orange">
+            <canvas class="drawingCanvas"></canvas>
+            <img src="3.png" class="custom-icon img-milk" alt="حليب">
+
+            <div class="word-overlay mask-layer">
+                <div class="word-bounds">
+                    <span class="mask-solid">حَلِيـ&zwj;</span><span class="mask-hollow">&zwj;بٌ</span>
+                </div>
+            </div>
+            <div class="word-overlay text-layer">
+                <div class="word-bounds target-bounds">
+                    <span class="solid-letter">حَلِيـ&zwj;</span><span class="hollow-letter">&zwj;بٌ</span>
+                </div>
+            </div>
+            <div class="card-down-arrow">👇</div>
+        </div>
+
+        <div class="card border-pink">
+            <canvas class="drawingCanvas"></canvas>
+            <img src="4.png" class="custom-icon img-computer" alt="حاسوب">
+
+            <div class="word-overlay mask-layer">
+                <div class="word-bounds">
+                    <span class="mask-solid">حَاسُو</span><span class="mask-hollow">بٌ</span>
+                </div>
+            </div>
+            <div class="word-overlay text-layer">
+                <div class="word-bounds target-bounds">
+                    <span class="solid-letter">حَاسُو</span><span class="hollow-letter">بٌ</span>
+                </div>
+            </div>
+            <div class="card-down-arrow">👇</div>
+        </div>
+
+    </div>
+
+    <script>
+        const canvases = document.querySelectorAll('.drawingCanvas');
+        let currentColor = '#ff4757'; 
+        let brushSize = 35; 
+        let isDrawing = false;
+        let currentCanvas = null;
+        let currentCtx = null;
+
+        function setupCanvases() {
+            canvases.forEach(canvas => {
+                const card = canvas.parentElement;
+                canvas.width = canvas.clientWidth;
+                canvas.height = canvas.clientHeight;
+
+                const ctx = canvas.getContext('2d');
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                // =======================================================
+                // دالة التقييد: تحسب بدقة متناهية أين يوجد الحرف المفرغ
+                // =======================================================
+                const isInsideTarget = (clientX, clientY) => {
+                    const hollowLetter = card.querySelector('.text-layer .hollow-letter');
+                    if(!hollowLetter) return false;
+                    
+                    const bounds = hollowLetter.getBoundingClientRect();
+                    const padding = 20; 
+                    
+                    return (
+                        clientX >= (bounds.left - padding) &&
+                        clientX <= (bounds.right + padding) &&
+                        clientY >= (bounds.top - padding) &&
+                        clientY <= (bounds.bottom + padding)
+                    );
+                };
+
+                // أحداث الماوس (للكمبيوتر)
+                canvas.addEventListener('mousedown', (e) => {
+                    if(isInsideTarget(e.clientX, e.clientY)) {
+                        startPosition(e, canvas, ctx);
+                    }
+                });
+                
+                canvas.addEventListener('mousemove', (e) => {
+                    if(isDrawing) {
+                        // إذا سحب الماوس خارج الحرف ينقطع الخط مباشرة
+                        if(isInsideTarget(e.clientX, e.clientY)) {
+                            draw(e, canvas, ctx);
+                        } else {
+                            ctx.beginPath();
+                        }
+                    }
+                });
+                
+                canvas.addEventListener('mouseup', endPosition);
+                canvas.addEventListener('mouseleave', endPosition);
+
+                // أحداث اللمس (للموبايل)
+                canvas.addEventListener('touchstart', (e) => { 
+                    const touch = e.touches[0];
+                    if (isInsideTarget(touch.clientX, touch.clientY)) {
+                        e.preventDefault(); // إيقاف السكرول للتلوين
+                        startPosition(touch, canvas, ctx); 
+                    } else {
+                        isDrawing = false; // السماح بالسكرول الحر
+                    }
+                }, { passive: false });
+                
+                canvas.addEventListener('touchmove', (e) => { 
+                    if (isDrawing) {
+                        const touch = e.touches[0];
+                        if(isInsideTarget(touch.clientX, touch.clientY)) {
+                            e.preventDefault(); 
+                            draw(touch, canvas, ctx); 
+                        } else {
+                            ctx.beginPath(); 
+                        }
+                    }
+                }, { passive: false });
+                
+                canvas.addEventListener('touchend', endPosition);
+            });
+        }
+
+        // الحفاظ على الرسمة عند عمل سكرول أو تدوير الجوال
+        let lastWindowWidth = window.innerWidth;
+        function handleResize() {
+            if (window.innerWidth === lastWindowWidth) return;
+            lastWindowWidth = window.innerWidth;
+
+            canvases.forEach(canvas => {
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = canvas.width;
+                tempCanvas.height = canvas.height;
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCtx.drawImage(canvas, 0, 0);
+
+                canvas.width = canvas.clientWidth;
+                canvas.height = canvas.clientHeight;
+
+                const ctx = canvas.getContext('2d');
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.drawImage(tempCanvas, 0, 0, canvas.width, canvas.height);
+            });
+        }
+
+        function startPosition(e, canvas, ctx) {
+            isDrawing = true;
+            currentCanvas = canvas;
+            currentCtx = ctx;
+            draw(e, canvas, ctx);
+        }
+
+        function endPosition() {
+            isDrawing = false;
+            if (currentCtx) {
+                currentCtx.beginPath(); 
+            }
+            currentCanvas = null;
+            currentCtx = null;
+        }
+
+        function draw(e, canvas, ctx) {
+            if (!isDrawing || canvas !== currentCanvas) return;
+
+            let clientX = e.clientX || (e.touches && e.touches[0].clientX);
+            let clientY = e.clientY || (e.touches && e.touches[0].clientY);
+
+            const rect = canvas.getBoundingClientRect();
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+
+            ctx.lineWidth = brushSize;
+            ctx.strokeStyle = currentColor;
+
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        function setColor(btn, color) {
+            currentColor = color;
+            document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function clearAllCanvases() {
+            canvases.forEach(canvas => {
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            });
+        }
+
+        window.addEventListener('load', setupCanvases);
+        window.addEventListener('resize', handleResize);
+    </script>
+
+</body>
+</html>
